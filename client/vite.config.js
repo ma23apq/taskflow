@@ -12,4 +12,10 @@ export default defineConfig({
       '/socket.io': { target, ws: true },
     },
   },
+  test: {
+    environment: 'jsdom',
+    setupFiles: './src/test/setup.js',
+    css: false,
+    coverage: { include: ['src/**/*.{js,jsx}'], exclude: ['src/main.jsx', 'src/test/**'] },
+  },
 });
