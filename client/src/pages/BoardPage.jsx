@@ -4,6 +4,7 @@ import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
 import Column from '../components/Column';
 import TaskModal from '../components/TaskModal';
+import useBoardRealtime, { upsert } from '../hooks/useBoardRealtime';
 
 export default function BoardPage() {
   const { id } = useParams();
@@ -27,6 +28,13 @@ export default function BoardPage() {
   useEffect(load, [load]);
 
   const flash = (err) => { setError(err.message); setTimeout(() => setError(''), 4000); };
+
+  const { online, connected } = useBoardRealtime(id, {
+    setBoard,
+    setTasks,
+    reload: load,
+    onRemoved: (message) => { alert(message); navigate('/'); },
+  });
 
   const members = useMemo(() => (board ? [board.owner, ...board.members] : []), [board]);
   const isOwner = board && board.owner._id === user.id;
@@ -72,10 +80,10 @@ export default function BoardPage() {
   const saveTask = async (data) => {
     if (modalTask._id) {
       const { task } = await api.updateTask(id, modalTask._id, data);
-      setTasks(tasks.map((t) => (t._id === task._id ? task : t)));
+      setTasks((ts) => upsert(ts, task));
     } else {
       const { task } = await api.createTask(id, { ...data, column: modalTask.column });
-      setTasks([...tasks, task]);
+      setTasks((ts) => upsert(ts, task));
     }
     setModalTask(null);
   };
@@ -83,7 +91,7 @@ export default function BoardPage() {
   const deleteTask = async () => {
     if (!confirm('Delete this task?')) return;
     await api.deleteTask(id, modalTask._id).catch(flash);
-    setTasks(tasks.filter((t) => t._id !== modalTask._id));
+    setTasks((ts) => ts.filter((t) => t._id !== modalTask._id));
     setModalTask(null);
   };
 
@@ -93,14 +101,14 @@ export default function BoardPage() {
     if (!title?.trim()) return;
     try {
       const { column } = await api.addColumn(id, title.trim());
-      setBoard({ ...board, columns: [...board.columns, column] });
+      setBoard((b) => ({ ...b, columns: [...b.columns, column] }));
     } catch (err) { flash(err); }
   };
 
   const renameColumn = async (colId, title) => {
     try {
       await api.renameColumn(id, colId, title);
-      setBoard({ ...board, columns: board.columns.map((c) => (c._id === colId ? { ...c, title } : c)) });
+      setBoard((b) => ({ ...b, columns: b.columns.map((c) => (c._id === colId ? { ...c, title } : c)) }));
     } catch (err) { flash(err); }
   };
 
@@ -108,7 +116,7 @@ export default function BoardPage() {
     if (!confirm('Delete this column?')) return;
     try {
       await api.deleteColumn(id, colId);
-      setBoard({ ...board, columns: board.columns.filter((c) => c._id !== colId) });
+      setBoard((b) => ({ ...b, columns: b.columns.filter((c) => c._id !== colId) }));
     } catch (err) { flash(err); }
   };
 
@@ -145,6 +153,14 @@ export default function BoardPage() {
           {board.description && <p className="muted small">{board.description}</p>}
         </div>
         <div className="toolbar">
+          <div className="presence" title={connected ? 'Live: changes appear instantly' : 'Reconnecting…'}>
+            <span className={`live-dot ${connected ? 'on' : ''}`} />
+            {online.map((u) => (
+              <span key={u.id} className="avatar sm" title={`${u.name}${u.id === user.id ? ' (you)' : ''} is viewing`}>
+                {u.name[0].toUpperCase()}
+              </span>
+            ))}
+          </div>
           <input placeholder="Search tasks…" value={filters.q} onChange={(e) => setFilters({ ...filters, q: e.target.value })} />
           <select value={filters.priority} onChange={(e) => setFilters({ ...filters, priority: e.target.value })}>
             <option value="">All priorities</option><option value="high">High</option>

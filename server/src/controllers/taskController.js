@@ -40,6 +40,7 @@ exports.create = async (req, res) => {
     order: last ? last.order + 1 : 0,
   });
   await task.populate('assignee', 'name email');
+  req.broadcast(board.id, 'task:created', { task });
   res.status(201).json({ task });
 };
 
@@ -50,6 +51,7 @@ exports.update = async (req, res) => {
   Object.assign(task, req.body);
   await task.save();
   await task.populate('assignee', 'name email');
+  req.broadcast(board.id, 'task:updated', { task });
   res.json({ task });
 };
 
@@ -71,6 +73,11 @@ exports.move = async (req, res) => {
   );
 
   const updated = await Task.findById(task._id).populate('assignee', 'name email');
+  // Send the new order of the whole destination column so other clients match exactly.
+  req.broadcast(board.id, 'task:moved', {
+    task: updated,
+    order: siblings.map((t, i) => ({ _id: t._id, column, order: i })),
+  });
   res.json({ task: updated });
 };
 
@@ -78,5 +85,6 @@ exports.remove = async (req, res) => {
   const board = await loadBoard(req.params.boardId, req.user);
   const task = await loadTask(board.id, req.params.taskId);
   await task.deleteOne();
+  req.broadcast(board.id, 'task:deleted', { taskId: task.id });
   res.status(204).end();
 };

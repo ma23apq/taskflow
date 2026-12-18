@@ -13,6 +13,7 @@ Create boards, organize tasks into columns, drag and drop cards, assign teammate
 - 🔐 **JWT authentication**: register, log in, bcrypt-hashed passwords, rate-limited auth endpoints
 - 📋 **Boards**: create, rename and delete boards; see task counts on the dashboard
 - 🧱 **Custom columns**: add, rename (double-click) and remove columns
+- ⚡ **Real-time collaboration** with Socket.IO: changes by teammates appear instantly, and avatars show who is viewing the board
 - 🖱️ **Drag & drop**: move tasks between and within columns, with optimistic UI updates
 - ✅ **Rich tasks**: description, priority, due date (overdue highlighting), labels and assignee
 - 👥 **Collaboration**: invite members by email; access control on every endpoint
@@ -25,8 +26,8 @@ Create boards, organize tasks into columns, drag and drop cards, assign teammate
 
 | Layer    | Tech |
 |----------|------|
-| Frontend | React 19, React Router, Vite, plain CSS |
-| Backend  | Node.js, Express 5, Mongoose, Zod validation, JWT, Helmet |
+| Frontend | React 19, React Router, Socket.IO client, Vite, plain CSS |
+| Backend  | Node.js, Express 5, Socket.IO, Mongoose, Zod validation, JWT, Helmet |
 | Database | MongoDB |
 | Testing  | `node:test`, Supertest, mongodb-memory-server |
 | DevOps   | Docker, Docker Compose, Nginx, GitHub Actions |
@@ -37,6 +38,7 @@ Create boards, organize tasks into columns, drag and drop cards, assign teammate
 taskflow/
 ├── server/                 # Express REST API
 │   ├── src/
+│   │   ├── realtime.js     # Socket.IO: JWT handshake, board rooms, presence
 │   │   ├── config/         # env + database connection
 │   │   ├── models/         # Mongoose schemas: User, Board, Task
 │   │   ├── controllers/    # route handlers (business logic)
@@ -49,6 +51,8 @@ taskflow/
 │       ├── pages/          # Auth, Dashboard, Board
 │       ├── components/     # Column, TaskCard, TaskModal, Navbar
 │       ├── context/        # AuthContext (JWT session)
+│       ├── hooks/          # useBoardRealtime (applies live events)
+│       ├── socket.js       # shared Socket.IO connection
 │       └── api.js          # fetch wrapper for the REST API
 ├── docker-compose.yml
 └── .github/workflows/ci.yml
@@ -117,15 +121,35 @@ All endpoints except register/login require `Authorization: Bearer <token>`.
 
 Errors use one shape: `{ "error": { "message": "...", "details": [{ "field", "message" }] } }`.
 
+## Real-time updates
+
+The API and a Socket.IO server share one HTTP server. How it works:
+
+1. The client connects with its JWT in the handshake (`auth.token`), and the server rejects invalid tokens.
+2. On opening a board, the client emits `board:join`. The server checks membership before adding the socket to the `board:<id>` room.
+3. After every successful REST change, the server broadcasts an event to that room. The REST request carries an `X-Socket-Id` header, so the tab that made the change is skipped: it has already updated from the HTTP response.
+4. After a reconnect, the client reloads the board so it doesn't miss changes made while it was offline.
+
+| Event | Payload | Sent when |
+|-------|---------|-----------|
+| `task:created` / `task:updated` | `{ task }` | A task is created or edited |
+| `task:moved` | `{ task, order: [{ _id, column, order }] }` | A task is dragged (includes the whole destination column order) |
+| `task:deleted` | `{ taskId }` | A task is deleted |
+| `column:created` / `column:updated` | `{ column }` | A column is added or renamed |
+| `column:deleted` | `{ columnId }` | A column is removed |
+| `board:updated` | `{ board }` | Title or members change |
+| `board:deleted` | `{}` | The owner deletes the board |
+| `board:removed` | `{}` | You were removed from the board (you also leave its room) |
+| `presence` | `{ users }` | Someone opens or leaves the board |
+
 ## Deployment
 
 - **Database:** MongoDB Atlas (free tier)
-- **API:** Render / Railway / Fly.io: set `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL`, `NODE_ENV=production`
+- **API:** Render / Railway / Fly.io (WebSocket support needed; all three have it): set `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL`, `NODE_ENV=production`
 - **Client:** Vercel / Netlify: set `VITE_API_URL` to the API origin
 
 ## Roadmap
 
-- [ ] Real-time updates with Socket.IO
 - [ ] Task comments and activity log
 - [ ] File attachments
 - [ ] Email notifications for due dates

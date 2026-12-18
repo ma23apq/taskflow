@@ -1,3 +1,5 @@
+import { currentSocketId } from './socket';
+
 const BASE = `${import.meta.env.VITE_API_URL || ''}/api`;
 const TOKEN_KEY = 'taskflow_token';
 
@@ -19,6 +21,8 @@ async function request(path, { method = 'GET', body } = {}) {
   const headers = { 'Content-Type': 'application/json' };
   const token = tokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
+  const socketId = currentSocketId();
+  if (socketId) headers['X-Socket-Id'] = socketId;
 
   const res = await fetch(`${BASE}${path}`, {
     method,
