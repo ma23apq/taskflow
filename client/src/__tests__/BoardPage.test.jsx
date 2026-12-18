@@ -7,6 +7,7 @@ import { board, createFakeSocket, me, tasks } from '../test/fixtures';
 let socket;
 const api = vi.hoisted(() => ({
   getBoard: vi.fn(), createTask: vi.fn(), updateTask: vi.fn(), moveTask: vi.fn(), deleteTask: vi.fn(),
+  listComments: vi.fn(), addComment: vi.fn(),
   addColumn: vi.fn(), renameColumn: vi.fn(), deleteColumn: vi.fn(), addMember: vi.fn(), removeMember: vi.fn(), deleteBoard: vi.fn(),
 }));
 vi.mock('../api', async (orig) => ({ ...(await orig()), api }));
@@ -35,6 +36,7 @@ describe('BoardPage', () => {
     socket = createFakeSocket();
     Object.values(api).forEach((fn) => fn.mockReset());
     api.getBoard.mockResolvedValue({ board: structuredClone(board), tasks: structuredClone(tasks) });
+    api.listComments.mockResolvedValue({ comments: [] });
   });
 
   it('renders columns with their tasks in order', async () => {
@@ -171,5 +173,23 @@ describe('BoardPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(api.deleteTask).toHaveBeenCalledWith('b1', 't3');
     expect(titlesIn('In Progress')).toEqual([]);
+  });
+
+  it('updates the comment badge when comments are added here or by teammates', async () => {
+    api.addComment.mockResolvedValue({ comment: { _id: 'k1', body: 'On it', author: me, createdAt: new Date().toISOString() } });
+    await renderBoard();
+    const card = () => screen.getByRole('button', { name: /build api/i });
+    expect(within(card()).queryByTitle(/comment/)).not.toBeInTheDocument();
+
+    await userEvent.click(card());
+    await userEvent.type(await screen.findByLabelText('Write a comment'), 'On it');
+    await userEvent.click(screen.getByRole('button', { name: 'Comment' }));
+    expect(await screen.findByText('On it')).toBeInTheDocument();
+    expect(within(card()).getByTitle('1 comment')).toHaveTextContent('💬 1');
+
+    act(() => socket.fire('comment:created', { boardId: 'b1', taskId: 't3', comment: { _id: 'k2', body: 'From Grace', author: { _id: 'u2', name: 'Grace' }, createdAt: new Date().toISOString() } }));
+    expect(within(card()).getByTitle('2 comments')).toBeInTheDocument();
+    act(() => socket.fire('comment:deleted', { boardId: 'b1', taskId: 't3', commentId: 'k1' }));
+    expect(within(card()).getByTitle('1 comment')).toBeInTheDocument();
   });
 });

@@ -114,4 +114,27 @@ describe('Realtime (Socket.IO)', () => {
     await request(app).delete(`/api/boards/${board._id}/members/${bob.user.id}`).set(alice.auth);
     assert.equal((await kicked).boardId, board._id);
   });
+
+  it('pushes new, edited and deleted comments', async () => {
+    const { alice, bob, board } = await sharedBoard();
+    const task = (await request(app).post(`/api/boards/${board._id}/tasks`).set(alice.auth)
+      .send({ title: 'Discuss', column: board.columns[0]._id })).body.task;
+    const url = `/api/boards/${board._id}/tasks/${task._id}/comments`;
+    const bobSocket = await open(bob.token);
+    await join(bobSocket, board._id);
+
+    let event = next(bobSocket, 'comment:created');
+    const { comment } = (await request(app).post(url).set(alice.auth).send({ body: 'Hi Bob' })).body;
+    const created = await event;
+    assert.equal(created.taskId, task._id);
+    assert.equal(created.comment.body, 'Hi Bob');
+
+    event = next(bobSocket, 'comment:updated');
+    await request(app).patch(`${url}/${comment._id}`).set(alice.auth).send({ body: 'Hi Bob!' });
+    assert.equal((await event).comment.body, 'Hi Bob!');
+
+    event = next(bobSocket, 'comment:deleted');
+    await request(app).delete(`${url}/${comment._id}`).set(alice.auth);
+    assert.equal((await event).commentId, comment._id);
+  });
 });

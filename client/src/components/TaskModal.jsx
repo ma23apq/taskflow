@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import Comments from './Comments';
 
 const toDateInput = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '');
 
-export default function TaskModal({ task, members, onSave, onDelete, onClose }) {
+export default function TaskModal({ task, members, boardId, isBoardOwner, onSave, onDelete, onClose, onCommentCount }) {
   const isNew = !task._id;
   const [form, setForm] = useState({
     title: task.title || '',
@@ -40,7 +41,8 @@ export default function TaskModal({ task, members, onSave, onDelete, onClose }) 
 
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
-      <form className="card modal" onSubmit={submit} onMouseDown={(e) => e.stopPropagation()}>
+      <div className="card modal" role="dialog" aria-label={isNew ? 'New task' : 'Edit task'} onMouseDown={(e) => e.stopPropagation()}>
+      <form className="modal-form" onSubmit={submit}>
         <h2>{isNew ? 'New task' : 'Edit task'}</h2>
         <label>Title<input autoFocus value={form.title} onChange={set('title')} required maxLength={120} /></label>
         <label>Description<textarea rows={4} value={form.description} onChange={set('description')} maxLength={2000} /></label>
@@ -69,6 +71,11 @@ export default function TaskModal({ task, members, onSave, onDelete, onClose }) 
           <button className="btn primary">{isNew ? 'Create' : 'Save'}</button>
         </div>
       </form>
+      {!isNew && boardId && (
+        <Comments boardId={boardId} taskId={task._id} isBoardOwner={isBoardOwner}
+          onCountChange={(delta) => onCommentCount?.(task._id, delta)} />
+      )}
+      </div>
     </div>
   );
 }

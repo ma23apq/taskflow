@@ -26,6 +26,9 @@ export default function useBoardRealtime(boardId, { setBoard, setTasks, reload, 
       });
     };
 
+    const bumpComments = (taskId, delta) => setTasks((ts) =>
+      ts.map((t) => (t._id === taskId ? { ...t, commentCount: Math.max(0, (t.commentCount || 0) + delta) } : t)));
+
     const handlers = {
       connect: join,
       disconnect: () => setConnected(false),
@@ -40,6 +43,9 @@ export default function useBoardRealtime(boardId, { setBoard, setTasks, reload, 
           upsert(ts, task).map((t) => (updates.has(t._id) ? { ...t, ...updates.get(t._id), _id: t._id } : t))
         );
       }),
+
+      'comment:created': mine(({ taskId }) => bumpComments(taskId, 1)),
+      'comment:deleted': mine(({ taskId }) => bumpComments(taskId, -1)),
 
       'column:created': mine(({ column }) =>
         setBoard((b) => (b.columns.some((c) => c._id === column._id) ? b : { ...b, columns: [...b.columns, column] }))),

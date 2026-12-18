@@ -19,6 +19,11 @@ export default function TaskCard({ task, onOpen, onDragStart }) {
         {task.dueDate && (
           <span className={overdue ? 'overdue' : 'muted'}>📅 {new Date(task.dueDate).toLocaleDateString()}</span>
         )}
+        {task.commentCount > 0 && (
+          <span className="muted" title={`${task.commentCount} comment${task.commentCount === 1 ? '' : 's'}`}>
+            💬 {task.commentCount}
+          </span>
+        )}
         {task.assignee && <span className="avatar sm" title={task.assignee.name}>{task.assignee.name[0].toUpperCase()}</span>}
       </div>
     </div>

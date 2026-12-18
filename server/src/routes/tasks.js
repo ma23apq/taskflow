@@ -14,4 +14,6 @@ router.route('/:taskId')
 
 router.patch('/:taskId/move', validate(s.taskMove), a(ctrl.move));
 
+router.use('/:taskId/comments', require('./comments'));
+
 module.exports = router;

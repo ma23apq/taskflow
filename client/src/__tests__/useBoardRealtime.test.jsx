@@ -94,4 +94,14 @@ describe('useBoardRealtime', () => {
     fire('board:removed', {});
     expect(onRemoved.mock.calls).toEqual([['This board was deleted.'], ['You were removed from this board.']]);
   });
+
+  it('keeps comment counts in sync', () => {
+    const { result, fire } = setup();
+    fire('comment:created', { taskId: 't1', comment: {} });
+    fire('comment:created', { taskId: 't1', comment: {} });
+    fire('comment:deleted', { taskId: 't1', commentId: 'x' });
+    fire('comment:deleted', { taskId: 't2', commentId: 'y' }); // never below zero
+    expect(result.current.tasks.find((t) => t._id === 't1').commentCount).toBe(1);
+    expect(result.current.tasks.find((t) => t._id === 't2').commentCount).toBe(0);
+  });
 });

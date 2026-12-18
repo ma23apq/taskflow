@@ -1,5 +1,6 @@
 const Board = require('../models/Board');
 const Task = require('../models/Task');
+const Comment = require('../models/Comment');
 const User = require('../models/User');
 const ApiError = require('../utils/ApiError');
 const { kickFromBoard } = require('../realtime');
@@ -47,7 +48,9 @@ exports.get = async (req, res) => {
   const tasks = await Task.find({ board: board.id })
     .sort({ order: 1 })
     .populate('assignee', 'name email');
-  res.json({ board, tasks });
+  // Required here to avoid a circular import (taskController uses loadBoard).
+  const { withCommentCounts } = require('./taskController');
+  res.json({ board, tasks: await withCommentCounts(tasks) });
 };
 
 exports.update = async (req, res) => {
@@ -62,6 +65,7 @@ exports.update = async (req, res) => {
 exports.remove = async (req, res) => {
   const board = await loadBoard(req.params.id, req.user, { ownerOnly: true });
   await Task.deleteMany({ board: board.id });
+  await Comment.deleteMany({ board: board.id });
   await board.deleteOne();
   req.broadcast(board.id, 'board:deleted', {});
   res.status(204).end();

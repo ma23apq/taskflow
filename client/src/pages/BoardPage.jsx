@@ -208,6 +208,9 @@ export default function BoardPage() {
 
       {modalTask && (
         <TaskModal task={modalTask} members={members} onSave={saveTask}
+          boardId={id} isBoardOwner={isOwner}
+          onCommentCount={(taskId, delta) => setTasks((ts) => ts.map((t) =>
+            (t._id === taskId ? { ...t, commentCount: Math.max(0, (t.commentCount || 0) + delta) } : t)))}
           onDelete={deleteTask} onClose={() => setModalTask(null)} />
       )}
     </div>

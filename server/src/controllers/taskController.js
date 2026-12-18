@@ -1,6 +1,15 @@
 const Task = require('../models/Task');
+const Comment = require('../models/Comment');
 const ApiError = require('../utils/ApiError');
 const { loadBoard } = require('./boardController');
+
+// Adds commentCount to each task (plain objects, ready for JSON).
+async function withCommentCounts(tasks) {
+  const { countByTask } = require('./commentController');
+  const counts = await countByTask(tasks.map((t) => t._id));
+  return tasks.map((t) => ({ ...t.toJSON(), commentCount: counts[String(t._id)] || 0 }));
+}
+exports.withCommentCounts = withCommentCounts;
 
 function assertColumn(board, columnId) {
   if (!board.columns.id(columnId)) throw ApiError.badRequest('Column does not belong to this board');
@@ -24,7 +33,7 @@ exports.list = async (req, res) => {
   if (priority) filter.priority = priority;
   if (assignee) filter.assignee = assignee;
   const tasks = await Task.find(filter).sort({ order: 1 }).populate('assignee', 'name email');
-  res.json({ tasks });
+  res.json({ tasks: await withCommentCounts(tasks) });
 };
 
 exports.create = async (req, res) => {
@@ -84,6 +93,7 @@ exports.move = async (req, res) => {
 exports.remove = async (req, res) => {
   const board = await loadBoard(req.params.boardId, req.user);
   const task = await loadTask(board.id, req.params.taskId);
+  await Comment.deleteMany({ task: task._id });
   await task.deleteOne();
   req.broadcast(board.id, 'task:deleted', { taskId: task.id });
   res.status(204).end();

@@ -61,4 +61,12 @@ export const api = {
   updateTask: (boardId, taskId, body) => request(`/boards/${boardId}/tasks/${taskId}`, { method: 'PATCH', body }),
   moveTask: (boardId, taskId, body) => request(`/boards/${boardId}/tasks/${taskId}/move`, { method: 'PATCH', body }),
   deleteTask: (boardId, taskId) => request(`/boards/${boardId}/tasks/${taskId}`, { method: 'DELETE' }),
+
+  listComments: (boardId, taskId) => request(`/boards/${boardId}/tasks/${taskId}/comments`),
+  addComment: (boardId, taskId, body) =>
+    request(`/boards/${boardId}/tasks/${taskId}/comments`, { method: 'POST', body: { body } }),
+  updateComment: (boardId, taskId, id, body) =>
+    request(`/boards/${boardId}/tasks/${taskId}/comments/${id}`, { method: 'PATCH', body: { body } }),
+  deleteComment: (boardId, taskId, id) =>
+    request(`/boards/${boardId}/tasks/${taskId}/comments/${id}`, { method: 'DELETE' }),
 };

@@ -8,6 +8,13 @@ Create boards, organize tasks into columns, drag and drop cards, assign teammate
 
 ![Board view](docs/screenshot-board.png)
 
+<details><summary>More screenshots</summary>
+
+![Task comments](docs/screenshot-comments.png)
+![Live presence](docs/screenshot-realtime.png)
+
+</details>
+
 ## Features
 
 - 🔐 **JWT authentication**: register, log in, bcrypt-hashed passwords, rate-limited auth endpoints
@@ -16,6 +23,7 @@ Create boards, organize tasks into columns, drag and drop cards, assign teammate
 - ⚡ **Real-time collaboration** with Socket.IO: changes by teammates appear instantly, and avatars show who is viewing the board
 - 🖱️ **Drag & drop**: move tasks between and within columns, with optimistic UI updates
 - ✅ **Rich tasks**: description, priority, due date (overdue highlighting), labels and assignee
+- 💬 **Task comments**: discuss tasks in a live-updating thread, with edit and delete permissions and comment counts on cards
 - 👥 **Collaboration**: invite members by email; access control on every endpoint
 - 🔎 **Search & filters**: by text, priority, or "my tasks"
 - 🌗 **Dark mode** via `prefers-color-scheme`, responsive layout
@@ -40,7 +48,7 @@ taskflow/
 │   ├── src/
 │   │   ├── realtime.js     # Socket.IO: JWT handshake, board rooms, presence
 │   │   ├── config/         # env + database connection
-│   │   ├── models/         # Mongoose schemas: User, Board, Task
+│   │   ├── models/         # Mongoose schemas: User, Board, Task, Comment
 │   │   ├── controllers/    # route handlers (business logic)
 │   │   ├── routes/         # Express routers
 │   │   ├── middleware/     # auth, validation, error handling
@@ -134,7 +142,11 @@ All endpoints except register/login require `Authorization: Bearer <token>`.
 | POST   | `/api/boards/:id/tasks` | Create a task |
 | PATCH  | `/api/boards/:id/tasks/:taskId` | Update a task |
 | PATCH  | `/api/boards/:id/tasks/:taskId/move` | Move a task (`{ column, order }`) |
-| DELETE | `/api/boards/:id/tasks/:taskId` | Delete a task |
+| DELETE | `/api/boards/:id/tasks/:taskId` | Delete a task and its comments |
+| GET    | `/api/boards/:id/tasks/:taskId/comments` | List a task's comments (oldest first) |
+| POST   | `/api/boards/:id/tasks/:taskId/comments` | Add a comment (`{ body }`, 1–1000 chars) |
+| PATCH  | `/api/boards/:id/tasks/:taskId/comments/:commentId` | Edit your own comment |
+| DELETE | `/api/boards/:id/tasks/:taskId/comments/:commentId` | Delete a comment (author or board owner) |
 
 Errors use one shape: `{ "error": { "message": "...", "details": [{ "field", "message" }] } }`.
 
@@ -152,6 +164,8 @@ The API and a Socket.IO server share one HTTP server. How it works:
 | `task:created` / `task:updated` | `{ task }` | A task is created or edited |
 | `task:moved` | `{ task, order: [{ _id, column, order }] }` | A task is dragged (includes the whole destination column order) |
 | `task:deleted` | `{ taskId }` | A task is deleted |
+| `comment:created` / `comment:updated` | `{ taskId, comment }` | A comment is added or edited |
+| `comment:deleted` | `{ taskId, commentId }` | A comment is deleted |
 | `column:created` / `column:updated` | `{ column }` | A column is added or renamed |
 | `column:deleted` | `{ columnId }` | A column is removed |
 | `board:updated` | `{ board }` | Title or members change |
@@ -167,7 +181,8 @@ The API and a Socket.IO server share one HTTP server. How it works:
 
 ## Roadmap
 
-- [ ] Task comments and activity log
+- [ ] Activity log
+- [ ] @mentions in comments
 - [ ] File attachments
 - [ ] Email notifications for due dates
 - [ ] Refresh tokens with httpOnly cookies

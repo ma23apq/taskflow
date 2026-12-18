@@ -36,4 +36,11 @@ describe('TaskCard', () => {
     expect(onOpen).toHaveBeenCalledTimes(2);
     expect(onOpen).toHaveBeenCalledWith(base);
   });
+
+  it('shows a comment badge only when there are comments', () => {
+    const { rerender } = render(<TaskCard task={base} onOpen={() => {}} onDragStart={() => {}} />);
+    expect(screen.queryByText(/💬/)).not.toBeInTheDocument();
+    rerender(<TaskCard task={{ ...base, commentCount: 3 }} onOpen={() => {}} onDragStart={() => {}} />);
+    expect(screen.getByTitle('3 comments')).toHaveTextContent('💬 3');
+  });
 });

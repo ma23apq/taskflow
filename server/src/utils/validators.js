@@ -37,6 +37,8 @@ const taskCreate = z.object({ ...taskBase, column: objectId });
 const taskUpdate = z.object(taskBase).partial();
 const taskMove = z.object({ column: objectId, order: z.number().int().min(0) });
 
+const comment = z.object({ body: z.string().trim().min(1, 'Comment cannot be empty').max(1000) });
+
 const taskQuery = z.object({
   q: z.string().trim().max(100).optional(),
   priority: z.enum(['low', 'medium', 'high']).optional(),
@@ -45,5 +47,5 @@ const taskQuery = z.object({
 
 module.exports = {
   register, login, boardCreate, boardUpdate, column, addMember,
-  taskCreate, taskUpdate, taskMove, taskQuery,
+  taskCreate, taskUpdate, taskMove, taskQuery, comment,
 };
