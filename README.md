@@ -19,7 +19,7 @@ Create boards, organize tasks into columns, drag and drop cards, assign teammate
 - 👥 **Collaboration**: invite members by email; access control on every endpoint
 - 🔎 **Search & filters**: by text, priority, or "my tasks"
 - 🌗 **Dark mode** via `prefers-color-scheme`, responsive layout
-- 🧪 **Integration tests** for the API (Node test runner + Supertest)
+- 🧪 **Tested end to end**: API and Socket.IO integration tests (Node test runner + Supertest), and frontend tests (Vitest + React Testing Library, ~87% line coverage)
 - 🐳 **Docker Compose** one-command setup and **GitHub Actions** CI
 
 ## Tech stack
@@ -29,7 +29,7 @@ Create boards, organize tasks into columns, drag and drop cards, assign teammate
 | Frontend | React 19, React Router, Socket.IO client, Vite, plain CSS |
 | Backend  | Node.js, Express 5, Socket.IO, Mongoose, Zod validation, JWT, Helmet |
 | Database | MongoDB |
-| Testing  | `node:test`, Supertest, mongodb-memory-server |
+| Testing  | `node:test`, Supertest, mongodb-memory-server, Vitest, React Testing Library |
 | DevOps   | Docker, Docker Compose, Nginx, GitHub Actions |
 
 ## Architecture
@@ -53,7 +53,8 @@ taskflow/
 │       ├── context/        # AuthContext (JWT session)
 │       ├── hooks/          # useBoardRealtime (applies live events)
 │       ├── socket.js       # shared Socket.IO connection
-│       └── api.js          # fetch wrapper for the REST API
+│       ├── api.js          # fetch wrapper for the REST API
+│       └── __tests__/      # Vitest + React Testing Library
 ├── docker-compose.yml
 └── .github/workflows/ci.yml
 ```
@@ -89,10 +90,26 @@ npm run dev                 # http://localhost:5173 (proxies /api to :5000)
 ### Running tests
 
 ```bash
+# API + Socket.IO integration tests
 cd server
 npm test                                            # uses an in-memory MongoDB
 MONGO_TEST_URI=mongodb://localhost:27017 npm test   # or a real MongoDB
+
+# Frontend tests
+cd client
+npm test              # run once
+npm run test:watch    # re-run on save
+npm run coverage      # with a coverage report in client/coverage/
 ```
+
+The frontend tests use the user's point of view (roles, labels and visible text) rather than implementation details. They cover:
+
+- **Components**: task cards, the task editor (form parsing and validation errors), and columns (renaming, and where a dragged card lands)
+- **API client**: auth and socket headers, error handling, and logging out on a 401
+- **Real-time hook**: every Socket.IO event, presence, and reloading after a reconnect, using a fake socket
+- **Pages**: login and register flows, route guards, the dashboard, and the board page (filters, creating and editing tasks, optimistic drag-and-drop with rollback, members, live updates)
+
+GitHub Actions runs both suites on every push and pull request.
 
 ## API reference
 
@@ -154,7 +171,6 @@ The API and a Socket.IO server share one HTTP server. How it works:
 - [ ] File attachments
 - [ ] Email notifications for due dates
 - [ ] Refresh tokens with httpOnly cookies
-- [ ] Frontend tests (Vitest + React Testing Library)
 
 Contributions welcome! See [CONTRIBUTING.md](CONTRIBUTING.md).
 
