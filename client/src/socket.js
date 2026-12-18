@@ -1,12 +1,13 @@
 import { io } from 'socket.io-client';
 import { tokenStore } from './api';
+import { API_ORIGIN } from './config';
 
 let socket = null;
 
 // One shared connection per logged-in session, authenticated with the JWT.
 export function getSocket() {
   if (!socket) {
-    socket = io(import.meta.env.VITE_API_URL || undefined, {
+    socket = io(API_ORIGIN || undefined, {
       auth: (cb) => cb({ token: tokenStore.get() }),
       transports: ['websocket'],
     });

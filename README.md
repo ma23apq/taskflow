@@ -6,6 +6,9 @@ Create boards, organize tasks into columns, drag and drop cards, assign teammate
 ![CI](https://github.com/ma23apq/taskflow/actions/workflows/ci.yml/badge.svg)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
+<!-- After deploying (docs/DEPLOYMENT.md), replace this line with your live URL: -->
+**Live demo:** _coming soon_
+
 ![Board view](docs/screenshot-board.png)
 
 <details><summary>More screenshots</summary>
@@ -175,9 +178,15 @@ The API and a Socket.IO server share one HTTP server. How it works:
 
 ## Deployment
 
-- **Database:** MongoDB Atlas (free tier)
-- **API:** Render / Railway / Fly.io (WebSocket support needed; all three have it): set `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL`, `NODE_ENV=production`
-- **Client:** Vercel / Netlify: set `VITE_API_URL` to the API origin
+TaskFlow runs on free tiers: **MongoDB Atlas** (database), **Render** (API and WebSockets) and **Vercel** (frontend).
+👉 **[Step-by-step deployment guide](docs/DEPLOYMENT.md)**: about 30 minutes, with troubleshooting.
+
+Production setup included in the repo:
+
+- [`render.yaml`](render.yaml): a Render Blueprint that generates a JWT secret and adds a health check
+- [`client/vercel.json`](client/vercel.json) / [`client/public/_redirects`](client/public/_redirects): page-refresh support for Vercel / Netlify
+- The API refuses to start with missing or weak production settings, trusts the host's proxy for correct rate limiting, reports database health at `/api/health`, and shuts down cleanly on redeploys
+- The frontend tells users when a sleeping free-tier server is waking up
 
 ## Roadmap
 

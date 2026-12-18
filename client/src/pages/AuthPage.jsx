@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import useSlowHint, { WAKING_UP } from '../hooks/useSlowHint';
 
 export default function AuthPage({ mode }) {
   const isLogin = mode === 'login';
@@ -8,6 +9,7 @@ export default function AuthPage({ mode }) {
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const slow = useSlowHint(busy);
 
   const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
@@ -39,6 +41,7 @@ export default function AuthPage({ mode }) {
           <input name="password" type="password" value={form.password} onChange={onChange} required minLength={isLogin ? 1 : 8} />
         </label>
         {error && <div className="error">{error}</div>}
+        {slow && <div className="notice" role="status">{WAKING_UP}</div>}
         <button className="btn primary" disabled={busy}>{busy ? 'Please wait…' : isLogin ? 'Log in' : 'Sign up'}</button>
         <p className="muted small">
           {isLogin ? <>No account? <Link to="/register">Sign up</Link></> : <>Have an account? <Link to="/login">Log in</Link></>}

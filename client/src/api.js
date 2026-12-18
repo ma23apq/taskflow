@@ -1,6 +1,7 @@
 import { currentSocketId } from './socket';
+import { API_ORIGIN } from './config';
 
-const BASE = `${import.meta.env.VITE_API_URL || ''}/api`;
+const BASE = `${API_ORIGIN}/api`;
 const TOKEN_KEY = 'taskflow_token';
 
 export const tokenStore = {

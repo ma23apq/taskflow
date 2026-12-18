@@ -1,0 +1,22 @@
+# Render Blueprint: deploys the TaskFlow API (REST + Socket.IO) as a web service.
+# Render Dashboard -> New -> Blueprint -> pick this repo. See docs/DEPLOYMENT.md.
+services:
+  - type: web
+    name: taskflow-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: JWT_SECRET
+        generateValue: true # Render creates a strong random secret
+      - key: MONGO_URI
+        sync: false # you paste your MongoDB Atlas connection string
+      - key: CLIENT_URL
+        sync: false # your frontend URL, e.g. https://taskflow.vercel.app

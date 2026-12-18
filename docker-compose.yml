@@ -8,7 +8,7 @@ services:
     build: ./server
     environment:
       MONGO_URI: mongodb://mongo:27017/taskflow
-      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-please}
+      JWT_SECRET: ${JWT_SECRET:-local-docker-only-secret-set-your-own-before-deploying}
       CLIENT_URL: http://localhost:8080
     depends_on:
       - mongo

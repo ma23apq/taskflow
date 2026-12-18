@@ -22,6 +22,7 @@ label { display: flex; flex-direction: column; gap: .3rem; font-size: .85rem; fo
 .muted { color: var(--muted); }
 .small { font-size: .8rem; }
 .center { display: grid; place-items: center; min-height: 50vh; }
+.notice { background: #e0e7ff; color: #3730a3; padding: .6rem .8rem; border-radius: 8px; font-size: .9rem; max-width: 420px; }
 .error { background: #fee2e2; color: #991b1b; padding: .6rem .8rem; border-radius: 8px; font-size: .9rem; }
 .spacer { flex: 1; }
 .row { display: flex; gap: .75rem; } .row > * { flex: 1; }

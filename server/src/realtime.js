@@ -20,7 +20,7 @@ async function broadcastPresence(boardId) {
 }
 
 function initRealtime(httpServer) {
-  io = new Server(httpServer, { cors: { origin: env.CLIENT_URL.split(',') } });
+  io = new Server(httpServer, { cors: { origin: env.CLIENT_URLS } });
 
   // Verify the JWT sent in the handshake before accepting the connection.
   io.use(async (socket, next) => {

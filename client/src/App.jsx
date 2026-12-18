@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
+import useSlowHint, { WAKING_UP } from './hooks/useSlowHint';
 import Navbar from './components/Navbar';
 import AuthPage from './pages/AuthPage';
 import Dashboard from './pages/Dashboard';
@@ -7,7 +8,14 @@ import BoardPage from './pages/BoardPage';
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
-  if (loading) return <div className="center muted">Loading…</div>;
+  const slow = useSlowHint(loading);
+  if (loading) {
+    return (
+      <div className="center muted">
+        <div>Loading…{slow && <p className="notice" role="status">{WAKING_UP}</p>}</div>
+      </div>
+    );
+  }
   return user ? children : <Navigate to="/login" replace />;
 }
 
