@@ -6,8 +6,7 @@ Create boards, organize tasks into columns, drag and drop cards, assign teammate
 ![CI](https://github.com/ma23apq/taskflow/actions/workflows/ci.yml/badge.svg)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
-<!-- After deploying (docs/DEPLOYMENT.md), replace this line with your live URL: -->
-**Live demo:** _coming soon_
+**Live demo:** https://taskflow-azure-beta-95.vercel.app
 
 ![Board view](docs/screenshot-board.png)
 
